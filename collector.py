@@ -183,9 +183,53 @@ def main():
     contadores = {"izquierda": 0, "centro": 0, "derecha": 0}
     t_muestra = 0.0
 
+    fallos = 0
     try:
         while True:
-            v = read_values(client, cfg)
+            # reconectar si se cayo la conexion con el PLC
+            try:
+                vivo = client.get_connected()
+            except Exception:
+                vivo = False
+            if not vivo:
+                try:
+                    client.disconnect()
+                except Exception:
+                    pass
+                try:
+                    client.connect(plc["ip"], plc["rack"], plc["slot"], plc.get("port", 102))
+                    print("reconectado al PLC", now_iso())
+                    fallos = 0
+                except Exception:
+                    time.sleep(2)
+                    continue
+
+            try:
+                v = read_values(client, cfg)
+            except Exception as e:
+                fallos += 1
+                print("error de lectura:", str(e)[:60])
+                try:
+                    client.disconnect()
+                except Exception:
+                    pass
+                time.sleep(1)
+                continue
+
+            # si TODO viene vacio, la conexion esta muerta: reconectar y no publicar
+            if v.get("peso_kg") is None and v.get("marcha") is None:
+                fallos += 1
+                if fallos >= 3:
+                    print("conexion sin datos, reconectando...")
+                    try:
+                        client.disconnect()
+                    except Exception:
+                        pass
+                    fallos = 0
+                time.sleep(0.5)
+                continue
+            fallos = 0
+
             ts = now_iso()
             peso = v.get("peso_kg") or 0.0
 
