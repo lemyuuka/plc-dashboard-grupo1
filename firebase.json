@@ -1,5 +1,4 @@
 {
-  "databaseUrl": "",
-  "historial": true,
-  "nota": "Pega aqui la URL de tu Realtime Database, p.ej. https://grupo1-plc-default-rtdb.firebaseio.com . Vacio = solo local."
+  "databaseUrl": "https://plc-grupo-1-default-rtdb.firebaseio.com",
+  "historial": true
 }
