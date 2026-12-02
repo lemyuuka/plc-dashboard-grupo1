@@ -1,0 +1,30 @@
+{
+ "ts": "2026-12-02T01:11:17-06:00",
+ "peso_kg": 3.839,
+ "peso_raw": 10613,
+ "ultima_caja": null,
+ "estado": {
+  "marcha": true,
+  "auto": true,
+  "manual": false,
+  "emergencia": false,
+  "paso": "-"
+ },
+ "destino": "izquierda",
+ "contadores": {
+  "izquierda": 42,
+  "centro": 33,
+  "derecha": 48
+ },
+ "total": 123,
+ "ultimas": [],
+ "salidas": {
+  "banda_bascula": true,
+  "enviar_izq": true,
+  "banda_izq": true,
+  "enviar_frente": true
+ },
+ "sensores": {
+  "sale_bascula": true
+ }
+}

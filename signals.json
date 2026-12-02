@@ -1,0 +1,25 @@
+{
+  "plc": { "ip": "127.0.0.1", "rack": 0, "slot": 1, "port": 102 },
+  "poll_ms": 300,
+  "signals": {
+    "peso_kg":      { "area": "MK", "offset": 100, "type": "real",  "label": "Peso actual (kg)" },
+    "peso_raw":     { "area": "PE", "offset": 30,  "type": "int",   "label": "Senal cruda (cuentas)" },
+    "emergencia":   { "area": "MK", "offset": 10,  "type": "bit", "bit": 0, "label": "Emergencia" },
+    "modo_auto":    { "area": "MK", "offset": 10,  "type": "bit", "bit": 1, "label": "Modo automatico" },
+    "modo_manual":  { "area": "MK", "offset": 10,  "type": "bit", "bit": 2, "label": "Modo manual" },
+    "marcha":       { "area": "MK", "offset": 10,  "type": "bit", "bit": 3, "label": "Marcha" },
+    "estado_espera":{ "area": "MK", "offset": 20,  "type": "bit", "bit": 0, "label": "Paso S1 (espera)" },
+    "estado_pesaje":{ "area": "MK", "offset": 20,  "type": "bit", "bit": 1, "label": "Paso S3 (pesaje)" },
+    "destino_izq":  { "area": "MK", "offset": 30,  "type": "bit", "bit": 0, "label": "Destino izquierda" },
+    "destino_frente":{ "area": "MK", "offset": 30, "type": "bit", "bit": 1, "label": "Destino centro" },
+    "destino_der":  { "area": "MK", "offset": 30,  "type": "bit", "bit": 2, "label": "Destino derecha" },
+    "banda_bascula":{ "area": "PA", "offset": 0,   "type": "bit", "bit": 1, "label": "Banda bascula (Q0.1)" },
+    "enviar_izq":   { "area": "PA", "offset": 0,   "type": "bit", "bit": 2, "label": "Enviar izq (Q0.2)" },
+    "banda_izq":    { "area": "PA", "offset": 0,   "type": "bit", "bit": 3, "label": "Banda izq (Q0.3)" },
+    "enviar_frente":{ "area": "PA", "offset": 0,   "type": "bit", "bit": 6, "label": "Enviar frente (Q0.6)" },
+    "sale_bascula": { "area": "PE", "offset": 0,   "type": "bit", "bit": 2, "label": "Sensor salida bascula (I0.2)" },
+    "cont_izq":    { "area": "MK", "offset": 110, "type": "int", "label": "Contador izquierda (MW110)" },
+    "cont_frente": { "area": "MK", "offset": 112, "type": "int", "label": "Contador centro (MW112)" },
+    "cont_der":    { "area": "MK", "offset": 114, "type": "int", "label": "Contador derecha (MW114)" }
+  }
+}

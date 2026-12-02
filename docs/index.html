@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Grupo 1 · Clasificación por peso · Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--txt:#e2e8f0;--mut:#94a3b8;--acc:#22d3ee;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  header{padding:18px 22px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{font-size:18px;margin:0;font-weight:600}
+  .ts{color:var(--mut);font-size:13px}
+  main{padding:18px 22px;display:grid;gap:16px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid #334155;border-radius:12px;padding:14px}
+  .card .k{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  .card .v{font-size:26px;font-weight:700;margin-top:6px}
+  .card .u{font-size:13px;color:var(--mut);font-weight:400}
+  .grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid #334155;border-radius:12px;padding:14px}
+  .panel h2{font-size:14px;margin:0 0 10px;color:var(--mut);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #334155}
+  th{color:var(--mut);font-weight:500}
+  .pill{padding:2px 8px;border-radius:99px;font-size:12px}
+  .izq{background:#0e7490}.cen{background:#7c3aed}.der{background:#b45309}
+  .on{color:var(--ok)}.off{color:var(--mut)}
+  canvas{max-height:260px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Grupo 1 · Clasificación por peso</h1>
+  <div class="ts">Actualizado: <span id="ts">—</span> · <span id="conn">esperando datos…</span></div>
+</header>
+<main>
+  <section class="cards">
+    <div class="card"><div class="k">Peso actual</div><div class="v"><span id="peso">—</span> <span class="u">kg</span></div></div>
+    <div class="card"><div class="k">Última caja</div><div class="v"><span id="ultima">—</span> <span class="u">kg</span></div></div>
+    <div class="card"><div class="k">Cajas contadas</div><div class="v" id="total">—</div></div>
+    <div class="card"><div class="k">Estado</div><div class="v" style="font-size:18px"><span id="estado">—</span></div></div>
+    <div class="card"><div class="k">Señal cruda</div><div class="v" style="font-size:20px"><span id="raw">—</span> <span class="u">cts</span></div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="panel"><h2>Cajas por destino</h2><canvas id="chDestino"></canvas></div>
+    <div class="panel"><h2>Peso de las últimas cajas</h2><canvas id="chPeso"></canvas></div>
+  </section>
+
+  <section class="panel">
+    <h2>Últimas cajas</h2>
+    <table>
+      <thead><tr><th>Hora</th><th>Peso (kg)</th><th>Destino</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const fmt = n => (n === null || n === undefined) ? '—' : Number(n).toFixed(1);
+let chD, chP, FB = '';
+
+(async () => {
+  try{
+    const r = await fetch('data/config.json?t=' + Date.now(), {cache:'no-store'});
+    const c = await r.json();
+    FB = (c.firebaseUrl || '').replace(/\/+$/, '');
+  }catch(e){ FB = ''; }
+})();
+
+function dataUrl(){
+  return FB ? FB + '/latest.json' : 'data/latest.json';
+}
+
+function destinoClass(d){
+  return d === 'izquierda' ? 'izq' : d === 'centro' ? 'cen' : d === 'derecha' ? 'der' : '';
+}
+
+async function tick(){
+  try{
+    const r = await fetch(dataUrl() + '?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    document.getElementById('conn').textContent = 'en línea';
+    document.getElementById('ts').textContent = (d.ts || '').replace('T',' ').slice(0,19);
+    document.getElementById('peso').textContent = fmt(d.peso_kg);
+    document.getElementById('ultima').textContent = fmt(d.ultima_caja);
+    document.getElementById('total').textContent = d.total ?? '—';
+    document.getElementById('raw').textContent = d.peso_raw ?? '—';
+
+    const e = d.estado || {};
+    const st = [];
+    st.push(e.marcha ? '<span class="on">MARCHA</span>' : '<span class="off">PARO</span>');
+    if(e.emergencia) st.push('<span style="color:#f87171">EMERGENCIA</span>');
+    if(e.auto) st.push('Auto'); if(e.manual) st.push('Manual');
+    if(e.paso && e.paso !== '-') st.push(e.paso);
+    document.getElementById('estado').innerHTML = st.join(' · ');
+
+    const c = d.contadores || {izquierda:0, centro:0, derecha:0};
+    const lbl = ['Izquierda','Centro','Derecha'];
+    const val = [c.izquierda||0, c.centro||0, c.derecha||0];
+    if(!chD){
+      chD = new Chart(document.getElementById('chDestino'), {
+        type:'bar',
+        data:{labels:lbl, datasets:[{data:val, backgroundColor:['#0e7490','#7c3aed','#b45309'], borderRadius:6}]},
+        options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{color:'#94a3b8'}}, x:{ticks:{color:'#94a3b8'}}}}
+      });
+    } else { chD.data.datasets[0].data = val; chD.update('none'); }
+
+    const u = (d.ultimas || []).slice(-15);
+    const labels = u.map(x => (x.ts||'').slice(11,19));
+    const data = u.map(x => x.peso);
+    if(!chP){
+      chP = new Chart(document.getElementById('chPeso'), {
+        type:'line',
+        data:{labels, datasets:[{data, borderColor:'#22d3ee', backgroundColor:'rgba(34,211,238,.15)', fill:true, tension:.35, pointRadius:3}]},
+        options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{color:'#94a3b8'}}, x:{ticks:{color:'#94a3b8'}}}}
+      });
+    } else { chP.data.labels = labels; chP.data.datasets[0].data = data; chP.update('none'); }
+
+    const tb = document.getElementById('tb');
+    tb.innerHTML = (d.ultimas||[]).slice().reverse().slice(0,12).map(x =>
+      `<tr><td>${(x.ts||'').replace('T',' ').slice(11,19)}</td><td>${fmt(x.peso)}</td>` +
+      `<td><span class="pill ${destinoClass(x.destino)}">${x.destino||'—'}</span></td></tr>`).join('');
+  }catch(err){
+    document.getElementById('conn').textContent = 'sin datos (¿colector apagado?)';
+  }
+}
+tick();
+setInterval(tick, 5000);
+</script>
+</body>
+</html>
